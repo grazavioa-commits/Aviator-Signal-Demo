@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aviator Signal Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 500px;
+      background: #1e293b;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .warning {
+      background: #7f1d1d;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #16a34a;
+    }
+
+    .signal {
+      margin-top: 20px;
+      text-align: center;
+      padding: 20px;
+      border-radius: 12px;
+      background: #111827;
+    }
+
+    .signal h2 {
+      font-size: 36px;
+      margin: 0;
+      color: #38bdf8;
+    }
+
+    .history {
+      margin-top: 20px;
+    }
+
+    .history span {
+      display: inline-block;
+      background: #334155;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Aviator Signal Demo</h1>
+    <p style="text-align:center; color:#93c5fd; margin-bottom:20px;">Payment Method: MPESA 0757771407</p>
+
+    <div id="loginSection">
+      <h2 style="text-align:center; color:#93c5fd; margin-bottom:15px;">Login & Payment</h2>
+      <input type="text" id="username" placeholder="Enter your username" />
+      <input type="text" id="phone" placeholder="Enter MPESA phone e.g. 0757771407" value="0757771407" />
+      <input type="text" id="transactionCode" placeholder="Enter payment transaction code" />
+      <button onclick="verifyPayment()">Submit Payment</button>
+      <p id="paymentMessage" style="text-align:center; margin-top:10px; color:#fecaca; display:none;"></p>
+    </div>
+
+    <div id="mainSection" style="display:none;">
+      <input type="text" id="multiplier" placeholder="Enter previous multiplier e.g 1.42" />
+      <button onclick="addHistory()">Add Result</button>
+
+      <div class="signal">
+        <p>Suggested Signal</p>
+        <h2 id="prediction">--</h2>
+      </div>
+
+      <div class="history">
+        <h3>Previous Results</h3>
+        <div id="historyList"></div>
+      </div>
+
+      <button id="replayButton" style="display:none; background:#2563eb;">Replay Signals</button>
+    </div>
+  </div>
+
+  <script>
+    let history = [];
+    let paymentApproved = false;
+
+    function verifyPayment() {
+      const username = document.getElementById('username').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const transactionCode = document.getElementById('transactionCode').value.trim();
+      const paymentMessage = document.getElementById('paymentMessage');
+
+      if (!username || !phone || !transactionCode) {
+        paymentMessage.textContent = 'Please fill all login and payment fields.';
+        paymentMessage.style.color = '#fecaca';
+        paymentMessage.style.display = 'block';
+        return;
+      }
+
+      if (phone === '0757771407' && transactionCode.toLowerCase().includes('real')) {
+        paymentApproved = true;
+        paymentMessage.textContent = 'Correct payment received. The web owner has approved and you can now replay signals.';
+        paymentMessage.style.color = '#86efac';
+        paymentMessage.style.display = 'block';
+        document.getElementById('loginSection').style.display = 'none';
+        document.getElementById('mainSection').style.display = 'block';
+        document.getElementById('replayButton').style.display = 'block';
+        document.getElementById('replayButton').onclick = replaySignals;
+      } else {
+        paymentApproved = false;
+        paymentMessage.textContent = 'Payment not real. The web owner will send a false pay notification. Please check your payment details and try again.';
+        paymentMessage.style.color = '#fecaca';
+        paymentMessage.style.display = 'block';
+      }
+    }
+
+    function replaySignals() {
+      if (!paymentApproved) {
+        alert('Payment not approved. Cannot replay signals.');
+        return;
+      }
+
+      document.getElementById('prediction').textContent = 'Replay ready';
+      history = [];
+      updateHistory();
+    }
+
+    function addHistory() {
+      if (!paymentApproved) {
+        alert('Please complete payment before adding results.');
+        return;
+      }
+
+      const input = document.getElementById('multiplier');
+      const value = parseFloat(input.value);
+
+      if (isNaN(value)) {
+        alert('Please enter a valid multiplier');
+        return;
+      }
+
+      history.push(value.toFixed(2) + 'x');
+      updateHistory();
+      generateSignal(value);
+      input.value = '';
+    }
+
+    function updateHistory() {
+      const historyList = document.getElementById('historyList');
+      historyList.innerHTML = '';
+
+      history.slice(-10).forEach(item => {
+        const span = document.createElement('span');
+        span.textContent = item;
+        historyList.appendChild(span);
+      });
+    }
+
+    function generateSignal(lastValue) {
+      let prediction;
+
+      if (lastValue < 1.5) {
+        prediction = (Math.random() * 4 + 2).toFixed(2) + 'x';
+      } else if (lastValue >= 1.5 && lastValue < 5) {
+        prediction = (Math.random() * 3 + 1.2).toFixed(2) + 'x';
+      } else {
+        prediction = (Math.random() * 8 + 1.5).toFixed(2) + 'x';
+      }
+
+      document.getElementById('prediction').textContent = prediction;
+      history = [];
+      updateHistory();
+    }
+  </script>
+</body>
+</html>
